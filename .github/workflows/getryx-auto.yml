@@ -1,0 +1,25 @@
+name: GETRYX Auto Issue
+
+on:
+  issues:
+    types: [ opened, reopened ]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  auto-triage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Acknowledge Automated Issue Processing
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE_NUM" --body "GETRYX AI Developer (hokaidu83) telah menerima Issue #$ISSUE_NUM dan mencatatnya untuk perbaikan saat disetujui pemilik."

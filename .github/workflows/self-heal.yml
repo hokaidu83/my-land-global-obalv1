@@ -1,0 +1,31 @@
+name: GETRYX Diagnostics (Manual Stop Rule)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Catatan pemeriksaan manual dari pemilik'
+        required: false
+        default: 'Audit Mode Android Kotlin & Jetpack Compose'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  android-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Audit Android Kotlin & Jetpack Compose Project
+        run: |
+          echo "### Audit Mode Android (Kotlin & Jetpack Compose)" >> $GITHUB_STEP_SUMMARY
+          MAIN_KT=$(find app/src/main/java -name "MainActivity.kt" 2>/dev/null | head -n 1)
+          echo "- MainActivity.kt: ${MAIN_KT:-TIDAK DITEMUKAN}" >> $GITHUB_STEP_SUMMARY
+          echo "- AndroidManifest.xml: $(test -f app/src/main/AndroidManifest.xml && echo ADA || echo TIDAK ADA)" >> $GITHUB_STEP_SUMMARY
+          echo "- build.gradle: $(test -f build.gradle && echo ADA || echo TIDAK ADA)" >> $GITHUB_STEP_SUMMARY
+          echo "- app/build.gradle: $(test -f app/build.gradle && echo ADA || echo TIDAK ADA)" >> $GITHUB_STEP_SUMMARY
+          echo "- settings.gradle: $(test -f settings.gradle && echo ADA || echo TIDAK ADA)" >> $GITHUB_STEP_SUMMARY
+          echo "- Auto-rebuild ulang dimatikan sesuai Aturan Pemilik (1x gagal berhenti, jalan lagi hanya atas perintah pemilik)." >> $GITHUB_STEP_SUMMARY

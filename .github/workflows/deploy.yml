@@ -1,0 +1,41 @@
+name: Auto Deploy
+
+on:
+  workflow_run:
+    workflows: [ "Build AAB & APK (Firebase Storage)", "Build AAB & APK (Direct Link)", "Build AAB & APK to Drive" ]
+    types: [ completed ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-android-studio-bundle:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Android Studio Kotlin & Jetpack Compose Structure
+        run: |
+          MAIN_KT=$(find app/src/main/java -name "MainActivity.kt" 2>/dev/null | head -n 1)
+          test -n "$MAIN_KT"
+          test -f "app/src/main/AndroidManifest.xml"
+          test -f "build.gradle"
+          test -f "app/build.gradle"
+          test -f "settings.gradle"
+          mkdir -p android-dist-summary
+          {
+            echo "GETRYX Mode Android Verified"
+            echo "MainActivity.kt: $MAIN_KT"
+            echo "AndroidManifest.xml: app/src/main/AndroidManifest.xml"
+            echo "Gradle: build.gradle + app/build.gradle + settings.gradle"
+          } > android-dist-summary/manifest-check.txt
+
+      - name: Archive Android Verification Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-studio-summary
+          path: android-dist-summary/
+          retention-days: 14

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Globe Ocean (Azure Blue) -->
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M54,23 A31,31 0 1,0 54,85 A31,31 0 1,0 54,23 Z" />
+
+    <!-- Globe Continents (Vibrant Emerald & Green) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M48,30 C53,28 62,31 66,36 C69,39 74,40 76,46 C78,51 72,56 67,55 C64,54 62,58 60,61 C57,64 53,60 50,56 C47,52 49,46 47,42 C45,38 43,32 48,30 Z" />
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M31,43 C35,39 40,42 41,47 C42,52 38,56 36,60 C34,64 38,68 36,73 C33,76 29,71 27,67 C25,62 26,53 28,48 C29,45 28,44 31,43 Z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M64,66 C67,65 72,67 71,70 C70,72 65,71 64,66 Z" />
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M54,72 C58,71 61,74 58,76 C55,78 52,75 54,72 Z" />
+
+    <!-- Globe Longitude & Latitude Grids (Translucent cyan/white) -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.32"
+        android:strokeWidth="1.2"
+        android:pathData="M23,54 L85,54" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.25"
+        android:strokeWidth="1.2"
+        android:pathData="M27,41 C35,46 73,46 81,41" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.25"
+        android:strokeWidth="1.2"
+        android:pathData="M27,67 C35,62 73,62 81,67" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="1.2"
+        android:pathData="M54,23 C42,33 42,75 54,85 C66,75 66,33 54,23 Z" />
+
+    <!-- Globe Atmosphere Ring -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="1.8"
+        android:pathData="M54,23 A31,31 0 1,0 54,85 A31,31 0 1,0 54,23 Z" />
+
+    <!-- Red Location Pin Shadow on Globe -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.35"
+        android:pathData="M54,55 A6,2.5 0 1,0 54,60 A6,2.5 0 1,0 54,55 Z" />
+
+    <!-- Red Location Pin Body (Vibrant Red #EF4444 with #DC2626 shade) -->
+    <path
+        android:fillColor="#DC2626"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:pathData="M54,26 C46.5,26 40.5,32 40.5,39.5 C40.5,49 54,62 54,62 C54,62 67.5,49 67.5,39.5 C67.5,32 61.5,26 54,26 Z" />
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M54,27.5 C48,27.5 43,32.5 43,38.5 C43,46 54,57.5 54,57.5 C54,57.5 65,46 65,38.5 C65,32.5 60,27.5 54,27.5 Z" />
+
+    <!-- Red Location Pin Center (White dot) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,34 A4.5,4.5 0 1,0 54,43 A4.5,4.5 0 1,0 54,34 Z" />
+</vector>

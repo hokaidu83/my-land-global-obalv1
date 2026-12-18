@@ -1,0 +1,132 @@
+name: Build AAB & APK (Firebase Storage)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Pure Android Kotlin & Jetpack Compose Project
+        run: |
+          if [ -f "package.json" ] || [ -f "capacitor.config.json" ] || [ -f "www/index.html" ] || [ -f "index.html" ]; then
+            echo "ERROR: Mode Android Aktif — file Web/HTML/CSS/JS/Capacitor dilarang di repositori." >&2
+            exit 1
+          fi
+          MAIN_KT=$(find app/src/main/java -name "MainActivity.kt" 2>/dev/null | head -n 1)
+          if [ -z "$MAIN_KT" ]; then
+            echo "ERROR: File wajib MainActivity.kt tidak ditemukan." >&2
+            exit 1
+          fi
+          if [ ! -f "app/src/main/AndroidManifest.xml" ]; then
+            echo "ERROR: File wajib app/src/main/AndroidManifest.xml tidak ditemukan." >&2
+            exit 1
+          fi
+          if [ ! -f "build.gradle" ] || [ ! -f "app/build.gradle" ] || [ ! -f "settings.gradle" ]; then
+            echo "ERROR: File wajib Gradle (build.gradle, app/build.gradle, settings.gradle) tidak lengkap." >&2
+            exit 1
+          fi
+          echo "Verified MainActivity.kt: $MAIN_KT"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export PATH="$SDK_DIR/cmdline-tools/latest/bin:$SDK_DIR/platform-tools:$PATH"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "$SDK_DIR/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          echo "y" | sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Inject Firebase Config from Secret (Optional)
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
+          fi
+
+      - name: Ensure Gradle Wrapper
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
+          chmod +x gradlew
+
+      - name: Inject Google Maps API Key from Secrets (Optional)
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          if [ -n "$GOOGLE_MAPS_API_KEY" ]; then
+            echo "GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY" >> local.properties
+            echo "MAPS_API_KEY=$GOOGLE_MAPS_API_KEY" >> local.properties
+          fi
+
+      - name: Compile AAB & APK with Gradle (Android Studio Compatible)
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleDebug --no-daemon
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore
+            ./gradlew bundleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore" \
+              -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+          else
+            ./gradlew bundleRelease --no-daemon || ./gradlew bundleDebug --no-daemon
+          fi
+          mkdir -p dist-apk
+          APK_FILE=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "ERROR: File .apk tidak ditemukan setelah Gradle build." >&2
+            exit 1
+          fi
+          cp "$APK_FILE" dist-apk/app-android.apk
+          AAB_FILE=$(find app/build/outputs/bundle -name "*.aab" | head -n 1)
+          if [ -z "$AAB_FILE" ]; then
+            echo "ERROR: File .aab tidak ditemukan setelah Gradle build." >&2
+            exit 1
+          fi
+          cp "$AAB_FILE" dist-apk/app-android.aab
+
+      - name: Upload Direct APK Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist-apk/app-android.apk
+          retention-days: 90
+
+      - name: Upload Direct AAB Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: dist-apk/app-android.aab
+          retention-days: 90
